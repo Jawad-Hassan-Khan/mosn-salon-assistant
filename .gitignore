@@ -1,0 +1,17 @@
+# Private salon data, keys, certificates and backups – never upload these
+data/
+backups/
+*.mosnbak
+.env
+
+# Local tools and caches
+.venv/
+frontend/node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS clutter
+.DS_Store
+Thumbs.db
+desktop.ini
