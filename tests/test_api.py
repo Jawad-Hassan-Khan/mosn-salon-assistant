@@ -49,12 +49,12 @@ def owner(server):
 
 @pytest.fixture(scope="session")
 def staff(server):
-    return login("farah@mosn.local", "Staff@1234")
+    return login("jawad@mosn.local", "Staff@1234")
 
 
 @pytest.fixture(scope="session")
 def client(server):
-    return login("aisyah@example.com", "Client@1234")
+    return login("aisya@example.com", "Client@1234")
 
 
 @pytest.fixture(scope="session")
@@ -164,7 +164,7 @@ def test_custom_design_quote_flow(owner, client):
 
 
 def test_client_cannot_see_other_clients_booking(owner, client):
-    other = login("nurul@example.com", "Client@1234")
+    other = login("mashaal@example.com", "Client@1234")
     mine = get("/api/appointments", other).json()
     assert mine and get(f"/api/appointments/{mine[0]['appointment_id']}", client).status_code == 404
 
@@ -193,7 +193,7 @@ def test_owner_assistant_whitelist_and_refusals(owner):
 
 def test_preference_summary_always_mentions_allergy(owner):
     clients = get("/api/clients", owner).json()
-    aisyah = next(c for c in clients if c["full_name"] == "Aisyah Rahman")
+    aisyah = next(c for c in clients if c["full_name"] == "Aisya Daamia")
     s = post(f"/api/clients/{aisyah['client_id']}/summary", owner).json()
     assert "acrylic" in s["summary_text"].lower()
 
@@ -244,7 +244,7 @@ def test_visit_note_completes_appointment(owner, staff):
     sched = get("/api/schedule", staff).json()["appointments"]
     target = next((a for a in sched if a["status"] == "CONFIRMED" and a["start_time"][:10] <= __import__("datetime").date.today().isoformat()), None)
     if not target:
-        pytest.skip("no confirmed appointment for Farah today in the demo data")
+        pytest.skip("no confirmed appointment for Jawad today in the demo data")
     r = post(f"/api/appointments/{target['appointment_id']}/visit-note", staff,
              data={"service_performed": "Gel manicure", "nail_shape": "oval", "colours_used": "nude", "final_price": "85", "notes": "ok"})
     assert r.status_code == 200

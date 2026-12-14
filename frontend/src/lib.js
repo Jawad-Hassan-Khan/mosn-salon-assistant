@@ -126,3 +126,15 @@ export function imgUrl(path) {
   const t = getToken();
   return path + (path.includes("?") ? "&" : "?") + "token=" + encodeURIComponent(t || "");
 }
+
+// ---------- light / dark mode (remembered per browser; first visit follows the device setting)
+export function getTheme() {
+  try { const t = localStorage.getItem("mosn_theme"); if (t === "dark" || t === "light") return t; } catch { /* ignore */ }
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+export function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "dark" ? "#000000" : "#e4e2dd");
+  try { localStorage.setItem("mosn_theme", t); } catch { /* ignore */ }
+  window.dispatchEvent(new Event("mosn-theme"));
+}

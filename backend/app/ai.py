@@ -378,7 +378,7 @@ def _tidy(text: str) -> str:
 
 TOPICS = {
     "services": r"service|\bsets?\b|menu|offer|price|cost|how much|treatment|available|servis|harga|berapa|rawatan|服务|价格|价钱|多少钱|项目|套",
-    "designs": r"design|style|look|popular|trend|colou?r|art|wedding|raya|reka|rekaan|warna|款式|设计|颜色|流行",
+    "designs": r"design|style|look|popular|trend|colou?r|art|wedding|raya|recommend|suggest|idea|best|nice|cadang|syor|reka|rekaan|warna|推荐|建议|款式|设计|颜色|流行",
     "hours": r"\bopen|closing|\bclosed\b|hours|operat|buka|tutup|waktu operasi|营业|几点|开门|关门",
     "deposit": r"deposit|pay|payment|duitnow|transfer|bank|receipt|bayar|bayaran|resit|订金|定金|付款|收据",
     "policy": r"cancel|reschedul|change|refund|late|batal|tukar|lewat|取消|改期|退款|迟到",
@@ -470,9 +470,11 @@ async def answer_question(user: dict, message: str, lang: str, state: dict, hist
             sp = prompt("chat_answer").format(salon=config.SALON_NAME, language_name=LANGUAGE_NAMES[lang], today=db.now().date().strftime("%A %d %B %Y"),
                                               facts=facts, booking=booking)
             txt = _tidy(await llm.generate(sp, user_msg, max_tokens=500, ctx=4096))
-            invented = {round(float(x)) for x in re.findall(r"rm\s?(\d+(?:\.\d+)?)", txt.lower())} - amounts
-            if txt and not invented and not detect_injection(txt):   # guardrail: no made-up prices
+            sums = amounts | {a + b for a in amounts for b in amounts}          # "RM85 + RM30 removal = RM115" is fine
+            invented = {round(float(x)) for x in re.findall(r"rm\s?(\d+(?:\.\d+)?)", txt.lower())} - sums
+            if txt and not invented:                                            # guardrail: no made-up prices
                 return txt, True
+            llm.note_problem(f"Reply mentioned RM{', RM'.join(str(i) for i in sorted(invented))}, which is not a salon price – a basic answer was shown instead.")
         except (OSError, KeyError, ValueError, IndexError):
             pass
     return rule_answer(message, lang, data), False
@@ -679,7 +681,7 @@ ROUTES = [
     (r"(which service|services? (earn|made|make)|by service|best.?selling|top service)", "Q05_REVENUE_BY_SERVICE"),
     (r"(revenue|earn|income|sales|made|money)", "Q04_REVENUE_MONTH"),
     (r"(new client|new customer|registered|sign.?up)", "Q13_NEW_CLIENTS"),
-    (r"(workload|technician|staff|farah|hours worked)", "Q16_STAFF_WORKLOAD"),
+    (r"(workload|technician|staff|jawad|hours worked)", "Q16_STAFF_WORKLOAD"),
     (r"(tomorrow)", "Q02_APPOINTMENTS_TOMORROW"),
     (r"(next (7 days|week)|this week|coming week|upcoming)", "Q03_NEXT_7_DAYS"),
     (r"(history|visits? (of|for|by)|how often does|when did)", "Q14_CLIENT_HISTORY"),

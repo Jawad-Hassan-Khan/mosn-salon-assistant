@@ -1,6 +1,7 @@
 // Shared UI components.
 import React, { useEffect, useRef, useState, createContext, useContext } from "react";
 import { api, getToken } from "./lib.js";
+import { getTheme, setTheme } from "./lib.js";
 
 export const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -128,4 +129,16 @@ export function Confirm({ title, text, okText = "Confirm", danger, onOk, onClose
     <div className="row end gap"><Btn onClick={onClose}>Back</Btn>
       <Btn kind={danger ? "r" : "p"} busy={busy} onClick={async () => { setBusy(true); try { await onOk(); onClose(); } catch (e) { toast(e.message, "bad"); } finally { setBusy(false); } }}>{okText}</Btn></div>
   </Modal>;
+}
+
+export function ThemeToggle({ compact = false }) {
+  const [t, setT] = useState(getTheme());
+  useEffect(() => { const on = () => setT(getTheme()); window.addEventListener("mosn-theme", on); return () => window.removeEventListener("mosn-theme", on); }, []);
+  const next = t === "dark" ? "light" : "dark";
+  return <button type="button" className={`theme-btn ${compact ? "compact" : ""}`} onClick={() => setTheme(next)} aria-label={`Switch to ${next} mode`} title={`Switch to ${next} mode`}>
+    <span className="theme-ic">{t === "dark" ? "☀" : "☾"}</span>{!compact && <span>{t === "dark" ? "Light mode" : "Dark mode"}</span>}</button>;
+}
+
+export function LLMBadge({ light = false }) {
+  return <span className={`llm-badge ${light ? "on-dark" : ""}`}><i />Private Local LLM</span>;
 }

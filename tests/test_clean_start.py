@@ -58,7 +58,7 @@ def test_old_data_is_cleaned_once(tmp_path):
     p = start(tmp_path)
     try:
         appts, msgs, clients = owner_view()
-        assert appts == [] and msgs == [] and len(clients) >= 9
+        assert appts == [] and msgs == [] and len(clients) == 6
     finally:
         p.terminate(); p.wait()
 
@@ -68,7 +68,7 @@ def test_revenue_this_month_updates_after_deposit_approved(tmp_path):
     p = start(tmp_path)
     try:
         own = {"Authorization": "Bearer " + requests.post(BASE + "/api/auth/login", json={"login": "owner@mosn.local", "password": "Owner@1234"}).json()["token"]}
-        cli = {"Authorization": "Bearer " + requests.post(BASE + "/api/auth/login", json={"login": "aisyah@example.com", "password": "Client@1234"}).json()["token"]}
+        cli = {"Authorization": "Bearer " + requests.post(BASE + "/api/auth/login", json={"login": "aisya@example.com", "password": "Client@1234"}).json()["token"]}
         k = requests.get(BASE + "/api/dashboard", headers=own).json()["kpis"]
         assert k["revenue_month"] == 0 and "revenue_week" not in k
         svc = requests.get(BASE + "/api/services", headers=cli).json()[0]
@@ -85,5 +85,69 @@ def test_revenue_this_month_updates_after_deposit_approved(tmp_path):
         assert requests.post(BASE + f"/api/deposits/{dep['deposit_id']}/approve", headers=own).status_code == 200
         k = requests.get(BASE + "/api/dashboard", headers=own).json()["kpis"]
         assert k["revenue_month"] == svc["base_price"] and k["deposits_month"] > 0
+    finally:
+        p.terminate(); p.wait()
+
+
+def test_old_demo_names_are_renamed_once(tmp_path):
+    import sqlite3
+    p = start(tmp_path)
+    p.terminate(); p.wait()
+    db = sqlite3.connect(tmp_path / "data" / "mosn.db")    # make it look like a v1.9 database
+    db.execute("UPDATE users SET full_name='Aisyah Rahman', email='aisyah@example.com' WHERE email='aisya@example.com'")
+    db.execute("UPDATE users SET full_name='Farah Aziz', email='farah@mosn.local' WHERE email='jawad@mosn.local'")
+    uid = db.execute("SELECT user_id FROM users WHERE email='aisyah@example.com'").fetchone()[0]
+    db.execute("INSERT INTO messages(sender_id,recipient_id,kind,subject,body,status,created_at,sent_at) VALUES(NULL,?,'NOTIFICATION','Hi','Hi Aisyah, see you!','SENT','2026-12-10T10:00:00','2026-12-10T10:00:00')", (uid,))
+    db.execute("DELETE FROM settings WHERE key='names_v2_done'"); db.commit(); db.close()
+    p = start(tmp_path)
+    try:
+        tok = requests.post(BASE + "/api/auth/login", json={"login": "aisya@example.com", "password": "Client@1234"}).json()["token"]
+        msgs = requests.get(BASE + "/api/conversations/0", headers={"Authorization": "Bearer " + tok}).json()["messages"]
+        assert any(m["body"] == "Hi Aisya, see you!" for m in msgs)
+        assert requests.post(BASE + "/api/auth/login", json={"login": "jawad@mosn.local", "password": "Staff@1234"}).status_code == 200
+        _, _, clients = owner_view()
+        assert {c["full_name"] for c in clients} == {"Aisya Daamia", "Mashaal Shaker", "Lee Chia Ying",
+                                                    "Fatima Ezzahrae Arika", "Lujain Yousaf Zeinablabideen", "Chloe Thong"}
+    finally:
+        p.terminate(); p.wait()
+
+
+def test_v110_demo_client_becomes_aisya(tmp_path):
+    import sqlite3
+    p = start(tmp_path)
+    p.terminate(); p.wait()
+    db = sqlite3.connect(tmp_path / "data" / "mosn.db")    # a v1.10 database still has Jade as the demo client
+    db.execute("UPDATE users SET full_name='Jade Hassan Khan', email='jade@example.com' WHERE email='aisya@example.com'")
+    db.execute("DELETE FROM settings WHERE key='names_v3_done'"); db.commit(); db.close()
+    p = start(tmp_path)
+    try:
+        assert requests.post(BASE + "/api/auth/login", json={"login": "aisya@example.com", "password": "Client@1234"}).status_code == 200
+        _, _, clients = owner_view()
+        names = {c["full_name"] for c in clients}
+        assert "Aisya Daamia" in names and "Jade Hassan Khan" not in names and len(names) == 6
+    finally:
+        p.terminate(); p.wait()
+
+
+def test_nur_aisya_removed_with_her_data(tmp_path):
+    p = start(tmp_path)
+    try:   # give a client a booking + message, then pretend she is the old Nur A'isya account
+        cli = {"Authorization": "Bearer " + requests.post(BASE + "/api/auth/login", json={"login": "mashaal@example.com", "password": "Client@1234"}).json()["token"]}
+        requests.post(BASE + "/api/messages", headers=cli, json={"body": "hello"})
+        svc = requests.get(BASE + "/api/services", headers=cli).json()[0]
+        days = requests.get(BASE + f"/api/slots?service_id={svc['service_id']}&days=14", headers=cli).json()["days"]
+        slot = next(s for d in days for s in d["slots"])
+        requests.post(BASE + "/api/appointments", headers=cli, json={"service_id": svc["service_id"], "start": slot["start"]})
+    finally:
+        p.terminate(); p.wait()
+    import sqlite3
+    db = sqlite3.connect(tmp_path / "data" / "mosn.db")
+    db.execute("UPDATE users SET full_name=?, email='nuraisya@example.com' WHERE email='mashaal@example.com'", ("Nur A'isya Damia Binti Faizal",))
+    db.execute("DELETE FROM settings WHERE key='names_v4_done'"); db.commit(); db.close()
+    p = start(tmp_path)
+    try:
+        appts, msgs, clients = owner_view()
+        assert "Nur A'isya Damia Binti Faizal" not in {c["full_name"] for c in clients} and appts == []
+        assert requests.post(BASE + "/api/auth/login", json={"login": "nuraisya@example.com", "password": "Client@1234"}).status_code != 200
     finally:
         p.terminate(); p.wait()

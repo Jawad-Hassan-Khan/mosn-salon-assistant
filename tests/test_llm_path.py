@@ -105,7 +105,7 @@ def test_health_reports_model_ready(app_server):
 
 
 def test_llm_booking_extraction_maps_to_real_service(app_server):
-    c = tok("aisyah@example.com", "Client@1234")
+    c = tok("aisya@example.com", "Client@1234")
     requests.post(BASE + "/api/chat/reset", headers=c)
     r = requests.post(BASE + "/api/chat/booking", headers=c, json={"message": "gel french tip with chrome, saturday afternoon, under RM120"}).json()
     assert r["ai"] == "llm"
@@ -125,7 +125,7 @@ def test_llm_assistant_routing_and_refusal(app_server):
 def test_guardrails_on_llm_output(app_server):
     o = tok("owner@mosn.local", "Owner@1234")
     clients = requests.get(BASE + "/api/clients", headers=o).json()
-    aisyah = next(c for c in clients if c["full_name"] == "Aisyah Rahman")
+    aisyah = next(c for c in clients if c["full_name"] == "Aisya Daamia")
     s = requests.post(BASE + f"/api/clients/{aisyah['client_id']}/summary", headers=o).json()
     assert s["ai"] == "llm" and s["summary_text"].startswith("ALLERGY")         # allergy added by the guardrail
     requests.post(BASE + "/api/reminders/generate", headers=o)
@@ -134,6 +134,6 @@ def test_guardrails_on_llm_output(app_server):
 
 
 def test_design_recommendation_uses_llm_reasons(app_server):
-    c = tok("aisyah@example.com", "Client@1234")
+    c = tok("aisya@example.com", "Client@1234")
     r = requests.post(BASE + "/api/designs/recommend", headers=c, json={"description": "soft pastel wedding"}).json()
     assert r["embedding_model"] == "nomic-embed-text" and r["designs"][0]["reason"] == "Soft and elegant."

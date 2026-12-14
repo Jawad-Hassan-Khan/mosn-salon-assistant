@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import { api, setSession, go, useApi } from "./lib.js";
 import { t, LANGS } from "./i18n.js";
-import { Btn, Field, ErrorMsg, Modal, Spinner } from "./ui.jsx";
+import { Btn, Field, ErrorMsg, Modal, Spinner, ThemeToggle, LLMBadge } from "./ui.jsx";
 
 function useLang() {
   const [lang, setLang] = useState(() => { try { return localStorage.getItem("mosn_lang") || "en"; } catch { return "en"; } });
@@ -14,26 +14,56 @@ function LangPicker({ lang, setLang }) {
   return <div className="langs">{LANGS.map(([k, l]) => <button key={k} type="button" className={`tag ${lang === k ? "on" : ""}`} onClick={() => setLang(k)}>{l}</button>)}</div>;
 }
 
+// Original illustration: a nail-swatch fan in the salon palette.
+function NailFan() {
+  const fills = ["url(#nf-ink)", "#a7a49e", "url(#nf-french)", "url(#nf-chrome)", "url(#nf-glitter)", "#e4e2dd", "url(#nf-ombre)"];
+  return <svg className="nail-fan" viewBox="0 0 420 330" role="img" aria-label="A fan of painted nail swatches">
+    <defs>
+      <linearGradient id="nf-ink" x1="0" x2="1"><stop offset="0" stopColor="#2b2b29" /><stop offset=".55" stopColor="#0b0b0a" /><stop offset="1" stopColor="#1f1f1e" /></linearGradient>
+      <linearGradient id="nf-chrome" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#6b6965" /><stop offset=".35" stopColor="#f4f3f0" /><stop offset=".6" stopColor="#a7a49e" /><stop offset="1" stopColor="#e4e2dd" /></linearGradient>
+      <linearGradient id="nf-ombre" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stopColor="#e4e2dd" /><stop offset=".5" stopColor="#a7a49e" /><stop offset="1" stopColor="#171716" /></linearGradient>
+      <linearGradient id="nf-french" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stopColor="#d9d6cf" /><stop offset=".74" stopColor="#e4e2dd" /><stop offset=".745" stopColor="#fbfaf8" /><stop offset="1" stopColor="#fbfaf8" /></linearGradient>
+      <pattern id="nf-dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#e4e2dd" /><circle cx="6.5" cy="6" r=".7" fill="#a7a49e" /></pattern>
+      <linearGradient id="nf-glitter-bg" x1="0" x2="0" y1="1" y2="0"><stop offset="0" stopColor="#171716" /><stop offset="1" stopColor="#3a3936" /></linearGradient>
+    </defs>
+    <pattern id="nf-glitter" width="1" height="1" patternContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#nf-glitter-bg)" /></pattern>
+    <g transform="translate(210 318)">
+      {fills.map((f, i) => { const ang = -54 + i * 18; return <g key={i} transform={`rotate(${ang})`}>
+        <line x1="0" y1="-8" x2="0" y2="-92" stroke="#4a4844" strokeWidth="3" strokeLinecap="round" />
+        <path d="M -30 -88 C -32 -170, -22 -232, 0 -262 C 22 -232, 32 -170, 30 -88 Q 0 -78, -30 -88 Z" fill={f} stroke="rgba(228,226,221,.35)" strokeWidth="1.5" />
+        {f === "url(#nf-glitter)" && <path d="M -30 -88 C -32 -170, -22 -232, 0 -262 C 22 -232, 32 -170, 30 -88 Q 0 -78, -30 -88 Z" fill="url(#nf-dots)" opacity=".9" />}
+        <path d="M -17 -110 C -19 -170, -12 -214, -3 -236" fill="none" stroke="#fff" strokeOpacity=".22" strokeWidth="5" strokeLinecap="round" />
+      </g>; })}
+      <circle r="13" fill="#171716" stroke="#a7a49e" strokeWidth="3" /><circle r="4" fill="#a7a49e" />
+    </g>
+    {[[52, 64, 9], [366, 92, 12], [338, 30, 6], [80, 150, 5]].map(([x, y, r], i) =>
+      <path key={i} d={`M ${x} ${y - r} L ${x + r * .28} ${y - r * .28} L ${x + r} ${y} L ${x + r * .28} ${y + r * .28} L ${x} ${y + r} L ${x - r * .28} ${y + r * .28} L ${x - r} ${y} L ${x - r * .28} ${y - r * .28} Z`} fill="#e4e2dd" opacity={i % 2 ? .55 : .9} />)}
+  </svg>;
+}
+
 export function AuthFrame({ children }) {
   return <div className="auth-bg">
     <section className="auth-brand">
-      <div className="brand light"><img src="/assets/icon.svg" alt="" width="44" height="44" /><div><b>MOSN Nails</b><div className="small">Salon assistant</div></div></div>
-      <div className="auth-pitch">
-        <h2>Your nails, booked in a message.</h2>
-        <ul>
-          <li><span>✉</span>Chat to book in English, Bahasa Melayu or 中文</li>
-          <li><span>✦</span>Get design ideas matched to the look you describe</li>
-          <li><span>▦</span>See, move or cancel your appointments anytime</li>
-          <li><span>🔒</span>Private: the AI runs on the salon's own computer</li>
-          <li><span>✂</span>Staff & owner: schedule, client notes, deposits and reports</li>
+      <div className="ab-top"><div className="brand"><img src="/assets/icon.svg" alt="" width="40" height="40" /><b className="ab-mosn">MOSN</b></div><LLMBadge light /></div>
+      <div className="ab-center">
+        <h1 className="mosn-title"><span>M</span>arsha-<span>O</span>n-<span>S</span>ome-<span>N</span>ails</h1>
+        <p className="ab-sub">Your nail salon's assistant – booking, design ideas and salon management, powered by an AI that runs on the salon's own laptop.</p>
+        <NailFan />
+        <ul className="ab-points">
+          <li>Chat to book in English, Bahasa Melayu or 中文</li>
+          <li>Design ideas matched to the look you describe</li>
+          <li>Client data never leaves the salon</li>
         </ul>
       </div>
-      <div className="small auth-foot">MOSN Nails · Salon Wi-Fi only</div>
+      <div className="small auth-foot">MOSN · Salon Wi-Fi only</div>
     </section>
-    <section className="auth-side"><div className="auth-card">
-      <div className="brand phone-only"><img src="/assets/icon.svg" alt="" width="40" height="40" /><div><b>MOSN Nails</b><div className="muted small">Salon assistant</div></div></div>
-      {children}
-    </div></section>
+    <section className="auth-side">
+      <div className="auth-tools"><ThemeToggle /></div>
+      <div className="auth-card">
+        <div className="brand phone-only"><img src="/assets/icon.svg" alt="" width="40" height="40" /><div><b>Marsha-On-Some-Nails</b><div className="muted small"><LLMBadge /></div></div></div>
+        {children}
+      </div>
+    </section>
   </div>;
 }
 
@@ -65,8 +95,8 @@ export function Login() {
     <details className="demo"><summary>Demo accounts (prototype)</summary>
       <table><tbody>
         <tr><td>Owner</td><td>owner@mosn.local</td><td>Owner@1234</td></tr>
-        <tr><td>Staff</td><td>farah@mosn.local</td><td>Staff@1234</td></tr>
-        <tr><td>Client</td><td>aisyah@example.com</td><td>Client@1234</td></tr>
+        <tr><td>Staff</td><td>jawad@mosn.local</td><td>Staff@1234</td></tr>
+        <tr><td>Client</td><td>aisya@example.com</td><td>Client@1234</td></tr>
         <tr><td>Sys. admin</td><td>admin@mosn.local</td><td>Admin@1234</td></tr>
       </tbody></table></details>
   </AuthFrame>;

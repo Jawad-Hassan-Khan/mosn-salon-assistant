@@ -99,7 +99,21 @@ async def get_models(user=Depends(OWNER_OR_ADMIN)):
             "recommended": [{**r, "installed": any(models.same_model(n, r["name"]) for n in names)} for r in models.RECOMMENDED],
             "advanced": {"temperature": s["temperature"], "max_tokens": s["max_tokens"]},
             "pulls": models.pulls(), "can_edit": user["role"] == "ADMIN",
-            "allow_cloud": models.cloud_allowed(), "current_cloud": llm.is_cloud_name(s["chat_model"])}
+            "allow_cloud": models.cloud_allowed(), "current_cloud": llm.is_cloud_name(s["chat_model"]), "last": llm.last_problem()}
+
+
+@router.post("/settings/quick-test")
+async def quick_test(user=Depends(OWNER_OR_ADMIN)):
+    """Sends one short question to the chosen model and shows the reply or the exact error (no guessing)."""
+    import time as _t
+    if not llm.available():
+        return {"ok": False, "error": "The chosen model is not ready: Ollama isn't running, or the model isn't installed / allowed.", "ms": 0}
+    t0 = _t.time()
+    try:
+        reply = await llm.generate("You are the friendly receptionist of a nail salon.", "A client asks: can you recommend a nail design for a wedding? Answer in one sentence.", max_tokens=200)
+        return {"ok": True, "reply": reply, "ms": int((_t.time() - t0) * 1000), "model": llm.settings()["chat_model"]}
+    except OSError as e:
+        return {"ok": False, "error": str(e), "ms": int((_t.time() - t0) * 1000), "model": llm.settings()["chat_model"]}
 
 
 class ChooseModelIn(BaseModel):

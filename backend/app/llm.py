@@ -88,19 +88,70 @@ def embed_available() -> bool:
     return status()["embed_ready"]
 
 
+class LLMError(OSError):
+    """The model answered with an error or an unusable reply. Subclass of OSError so every caller falls back safely."""
+
+
+_last = {"error": None, "at": None, "ok_at": None}
+
+
+def note_problem(msg: str):
+    """Remembers the latest AI problem so the System Admin page can show it instead of failing silently."""
+    _last.update(error=msg[:300], at=db.iso(db.now()))
+
+
+def last_problem() -> dict:
+    return dict(_last)
+
+
+def _clean(text: str) -> str:
+    return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()   # "thinking" models (qwen3, deepseek-r1) add hidden reasoning
+
+
 async def generate(system: str, user: str, json_mode: bool = False, max_tokens: int | None = None, ctx: int | None = None) -> str:
     s = settings()
-    payload = {"model": s["chat_model"], "stream": False,
+    budget = max_tokens or s["max_tokens"]
+    payload = {"model": s["chat_model"], "stream": False, "think": False,      # answer directly – no hidden reasoning
                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-               "options": {"temperature": s["temperature"], "num_predict": max_tokens or s["max_tokens"]}}
+               "options": {"temperature": s["temperature"], "num_predict": budget}}
     if json_mode:
         payload["format"] = "json"
     if ctx:
         payload["options"]["num_ctx"] = ctx      # room for the salon facts + conversation (Ollama's default window can be 2048)
-    async with _semaphore():
-        res = await asyncio.to_thread(_http, "/api/chat", payload)
-    text = (res.get("message") or {}).get("content", "")
-    return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()   # "thinking" models (qwen3, deepseek-r1) add hidden reasoning
+
+    async def call():
+        try:
+            return await asyncio.to_thread(_http, "/api/chat", payload)
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", "replace")[:300]
+            if e.code == 400 and "think" in detail.lower() and "think" in payload:
+                payload.pop("think")              # this model doesn't accept the think switch – ask again without it
+                return await call()
+            hint = " – run  ollama signin  on this laptop" if e.code in (401, 403) else ""
+            raise LLMError(f"Ollama error {e.code}: {detail}{hint}") from None
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            raise LLMError(f"Could not reach the model ({e.__class__.__name__}: {e})") from None
+
+    try:
+        async with _semaphore():
+            res = await call()
+            if res.get("error"):
+                raise LLMError(f"Ollama error: {res['error']}")
+            msg = res.get("message") or {}
+            text = _clean(msg.get("content", ""))
+            if not text and (msg.get("thinking") or res.get("done_reason") == "length"):
+                # the model spent its whole budget on hidden reasoning – give it more room and ask once more
+                payload["options"]["num_predict"] = max(2048, budget * 4)
+                res = await call()
+                msg = res.get("message") or {}
+                text = _clean(msg.get("content", ""))
+        if not text:
+            raise LLMError("The model returned an empty reply" + (" (it used all its tokens on hidden reasoning)" if msg.get("thinking") else ""))
+        _last["ok_at"] = db.iso(db.now())
+        return text
+    except LLMError as e:
+        note_problem(str(e))
+        raise
 
 
 async def embed(text: str) -> tuple[list[float], str]:

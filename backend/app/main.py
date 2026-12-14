@@ -21,6 +21,12 @@ async def lifespan(app):
         seed.seed(history=os.environ.get("MOSN_SAMPLE_HISTORY") == "1")
     elif not db.get_setting("clean_start_done"):
         seed.clean()             # v1.5: data from older versions starts clean once, so the demo has no past entries
+    if not db.get_setting("names_v2_done"):
+        seed.rename_demo_people()   # v1.10: demo people are the Group D members
+    if not db.get_setting("names_v3_done"):
+        seed.rename_demo_client_v3()   # v1.11: login-page demo client is Aisya Daamia
+    if not db.get_setting("names_v4_done"):
+        seed.remove_nur_aisya_v4()     # v1.12: Nur A'isya removed
     ai.seed_prompts()
     task = asyncio.create_task(jobs.scheduler_loop())
     yield

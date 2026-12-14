@@ -13,7 +13,7 @@ cpSync("public/icon.svg", out + "assets/icon.svg");
 writeFileSync(out + "index.html", `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#b4507a"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#e4e2dd"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>MOSN Nails – Salon Assistant</title>
 <link rel="icon" href="/assets/icon.svg"><link rel="apple-touch-icon" href="/assets/icon.svg"><link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/assets/app.css?v=${Date.now()}">

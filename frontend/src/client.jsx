@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ChatThread } from "./chat.jsx";
 import { api, go, useApi, fmtDate, fmtTime, fmtDateTime, rm, until, setSession, isoDate, parseLocal } from "./lib.js";
 import { t, LANGS } from "./i18n.js";
-import { Btn, Pill, Card, AIBox, Field, Spinner, Empty, ErrorMsg, Modal, Tabs, DesignImg, toast, useUnread, Confirm, AuthImg } from "./ui.jsx";
+import { Btn, Pill, Card, AIBox, Field, Spinner, Empty, ErrorMsg, Modal, Tabs, DesignImg, toast, useUnread, Confirm, AuthImg , ThemeToggle, LLMBadge } from "./ui.jsx";
 
 const NAV = [["home", "/c"], ["chat", "/c/chat"], ["designs", "/c/designs"], ["bookings", "/c/bookings"], ["inbox", "/c/inbox"]];
 const ICON = { home: "⌂", chat: "✉", designs: "✦", bookings: "▦", inbox: "☰" };
@@ -35,15 +35,16 @@ export function ClientApp({ user, route, refreshUser }) {
   const logout = async () => { try { await api("/auth/logout", { method: "POST" }); } catch { /* ignore */ } setSession(null, null); go("/login"); };
   return <div className="cportal">
     <aside className="side c-side">
-      <div className="logo"><img src="/assets/icon.svg" alt="" width="30" height="30" /><div>MOSN Nails<div className="muted small">{L.client_portal}</div></div></div>
+      <div className="logo"><img src="/assets/icon.svg" alt="" width="32" height="32" /><div>MOSN Nails<div className="muted small">{L.client_portal}</div></div></div>
+      <div className="side-badge"><LLMBadge /></div>
       <nav>{[...NAV, ["profile", "/c/profile"]].map(([k, href]) => <a key={k} href={"#" + href} className={`nav ${active === k ? "on" : ""}`}>
         <span className="nav-ic">{ICON[k] || PROFILE_IC}</span><span>{L[k]}</span>{k === "inbox" && unread.unread > 0 && <span className="nb">{unread.unread}</span>}</a>)}</nav>
       <div className="side-foot"><div className="small"><b>{user.full_name}</b><div className="muted">{user.email || user.phone}</div></div>
-        <Btn small onClick={logout}>{L.logout}</Btn></div>
+        <div className="row gap"><Btn small onClick={logout}>{L.logout}</Btn><ThemeToggle /></div></div>
     </aside>
     <div className="c-main">
       <header className="m-head"><a href="#/c" className="m-brand"><img src="/assets/icon.svg" alt="" width="26" height="26" />MOSN Nails</a>
-        <a href="#/c/profile" className="m-prof" aria-label={L.profile}>{user.full_name.charAt(0)}</a></header>
+        <div className="row gap"><ThemeToggle compact /><a href="#/c/profile" className="m-prof" aria-label={L.profile}>{user.full_name.charAt(0)}</a></div></header>
       <main className={`c-body ${p === "/c/chat" ? "is-chat" : ""}`}>{page}</main>
     </div>
     <nav className="m-nav">{NAV.map(([k, href]) => <a key={k} href={"#" + href} className={active === k ? "on" : ""}>

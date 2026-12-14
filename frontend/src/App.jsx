@@ -1,7 +1,7 @@
 // Root: session handling and role-based route guard (SRS 3.2 – one app, four role portals).
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { api, getUser, getToken, setSession, useRoute, go } from "./lib.js";
+import { api, getUser, getToken, setSession, useRoute, go, getTheme } from "./lib.js";
 import { Toasts, Spinner } from "./ui.jsx";
 import { Login, Register, TokenPassword, Forgot } from "./auth.jsx";
 import { ClientApp } from "./client.jsx";
@@ -54,5 +54,6 @@ function App() {
   return <AdminApp user={user} route={route} />;
 }
 
+document.documentElement.dataset.theme = getTheme();   // light / dark before first paint
 const root = createRoot(document.getElementById("root"));
 root.render(<><App /><Toasts /></>);

@@ -37,15 +37,12 @@ DESIGNS = [
 ]
 
 CLIENTS = [  # name, email, phone, lang, allergy
-    ("Aisyah Rahman", "aisyah@example.com", "+60123456789", "en", "Sensitive to acrylic – gel only"),
-    ("Mei Ling Tan", "meiling@example.com", "+60122223333", "zh", ""),
-    ("Nurul Huda", "nurul@example.com", "+60133334444", "ms", ""),
-    ("Priya Nair", "priya@example.com", "+60144445555", "en", ""),
-    ("Siti Aminah", "siti@example.com", "+60155556666", "ms", ""),
-    ("Grace Lim", "grace@example.com", "+60161110101", "en", ""),
-    ("Jia Hui Ong", "jiahui@example.com", "+60177778888", "zh", ""),
-    ("Farhana Yusof", "farhana@example.com", "+60188889999", "ms", "Latex gloves cause a rash – use nitrile"),
-    ("Chloe Wong", "chloe@example.com", "+60199990000", "en", ""),
+    ("Aisya Daamia", "aisya@example.com", "+60123456789", "en", "Sensitive to acrylic – gel only"),
+    ("Mashaal Shaker", "mashaal@example.com", "+60122223333", "en", ""),
+    ("Lee Chia Ying", "chiaying@example.com", "+60177778888", "zh", ""),
+    ("Fatima Ezzahrae Arika", "fatima@example.com", "+60188889999", "en", "Latex gloves cause a rash – use nitrile"),
+    ("Lujain Yousaf Zeinablabideen", "lujain@example.com", "+60144445555", "en", ""),
+    ("Chloe Thong", "chloe@example.com", "+60199990000", "en", ""),
 ]
 
 SHAPES = ["short almond", "square", "oval", "short almond", "coffin", "round"]
@@ -141,7 +138,7 @@ def seed(history: bool = False):
         return db.x("""INSERT INTO users(full_name,email,phone,password_hash,role,status,preferred_language,is_technician,permissions,created_at)
                        VALUES(?,?,?,?,?,?,?,?,?,?)""", (name, email, phone, hash_password(pw), role, "ACTIVE", lang, tech, perms, created or ts))
     owner = add_user("Salon Owner", "owner@mosn.local", "+60100000001", "OWNER", "Owner@1234", tech=1)
-    farah = add_user("Farah Aziz", "farah@mosn.local", "+60100000002", "STAFF", "Staff@1234", tech=1,
+    farah = add_user(STAFF_NAME, STAFF_EMAIL, "+60100000002", "STAFF", "Staff@1234", tech=1,
                      perms=json.dumps(["view_schedule", "view_clients", "add_notes"]))
     add_user("Group D Support", "admin@mosn.local", None, "ADMIN", "Admin@1234")
     techs = [owner, farah]
@@ -166,13 +163,16 @@ def seed(history: bool = False):
     if not history:              # clean start: nothing in the past, so the demo workflow is easy to follow
         db.set_setting("reminders_done_for", "")
         db.set_setting("clean_start_done", "1")
+        db.set_setting("names_v2_done", "1")
+        db.set_setting("names_v3_done", "1")
+        db.set_setting("names_v4_done", "1")
         db.x("INSERT INTO audit_logs(user_id,action,detail,created_at) VALUES(?,?,?,?)", (None, "DEMO_DATA_LOADED", "clean start – no past entries", ts))
         return
 
     # style preferences per client make the AI summaries meaningful
     prefs = {i: (rnd.choice(SHAPES), rnd.sample(["nude", "milky pink", "chrome", "red", "lilac", "emerald", "glitter gold", "pastel blue"], 2))
              for i in range(len(clients))}
-    lapsed = {1, 4, 5}         # Mei Ling, Siti, Grace: last visit > 6 weeks ago
+    lapsed = {1, 3}            # Mashaal, Fatima: last visit > 6 weeks ago
     from .common import new_reference
 
     def book(cidx, start, svc, status, design=None, tech=None, note=True, reason=None, created=None):
@@ -229,12 +229,12 @@ def seed(history: bool = False):
     def at(d, h, m=0):
         return datetime.combine(d, datetime.min.time()).replace(hour=h, minute=m)
     if today == now.date():
-        for h, ci, sv in ((max(10, min(now.hour + 1, 18)), 6, "Gel manicure"), (max(11, min(now.hour + 2, 18)), 7, "Builder gel overlay")):
+        for h, ci, sv in ((max(10, min(now.hour + 1, 18)), 4, "Gel manicure"), (max(11, min(now.hour + 2, 18)), 2, "Builder gel overlay")):
             book(ci, at(today, h), s[sv], "CONFIRMED", tech=farah)
     book(0, at(tomorrow, 14), s["Gel French tip"], "CONFIRMED")
     book(1, at(tomorrow, 10), s["Gel manicure"], "CONFIRMED") if 1 not in lapsed else None
     book(2, at(tomorrow, 11, 30), s["Gel with nail art"], "CONFIRMED", design=design_ids[2])
-    book(8, at(tomorrow, 16), s["Gel manicure"], "CONFIRMED")
+    book(5, at(tomorrow, 16), s["Gel manicure"], "CONFIRMED")
     # pending deposit with a submitted receipt (owner sees it in the queue)
     aid = book(2, at(later, 17), s["Builder gel overlay"], "PENDING_DEPOSIT", created=now - timedelta(hours=3))
     path = storage.save_encrypted(receipt_png(), "receipts")
@@ -265,7 +265,100 @@ def seed(history: bool = False):
                  (p["client_id"], text, len(notes), "rule-based (seed)", ts))
     db.set_setting("reminders_done_for", "")
     db.set_setting("clean_start_done", "1")
+    db.set_setting("names_v2_done", "1")
+    db.set_setting("names_v3_done", "1")
+    db.set_setting("names_v4_done", "1")
     db.x("INSERT INTO audit_logs(user_id,action,detail,created_at) VALUES(?,?,?,?)", (None, "DEMO_DATA_LOADED", "fictional sample data", ts))
+
+
+STAFF_NAME, STAFF_EMAIL = "Jawad Hassan Khan", "jawad@mosn.local"
+# v1.10: the demo people are the Group D members. Older databases are renamed once (old email → new person).
+RENAMES = {"aisyah@example.com": 0, "meiling@example.com": 1, "jiahui@example.com": 2,
+           "farhana@example.com": 3, "priya@example.com": 4, "chloe@example.com": 5}
+RETIRED = ["siti@example.com", "grace@example.com", "nurul@example.com"]
+
+
+def rename_demo_people():
+    old_names = {}
+    with db.tx() as c:
+        for email, idx in RENAMES.items():
+            u = c.execute("SELECT user_id, full_name FROM users WHERE email=?", (email,)).fetchone()
+            if not u:
+                continue
+            name, new_email, phone, lang, allergy = CLIENTS[idx]
+            if c.execute("SELECT 1 FROM users WHERE email=? AND user_id<>?", (new_email, u["user_id"])).fetchone():
+                continue
+            old_names[u["full_name"]] = name
+            c.execute("UPDATE users SET full_name=?, email=?, phone=?, preferred_language=? WHERE user_id=?", (name, new_email, phone, lang, u["user_id"]))
+            c.execute("UPDATE client_profiles SET allergy_notes=? WHERE user_id=?", (allergy, u["user_id"]))
+        for email in RETIRED:          # the two extra old demo clients go, unless they already have bookings or messages
+            u = c.execute("SELECT user_id FROM users WHERE email=?", (email,)).fetchone()
+            if not u:
+                continue
+            uid = u["user_id"]
+            used = c.execute("""SELECT (SELECT COUNT(*) FROM appointments WHERE client_user_id=?) +
+                                       (SELECT COUNT(*) FROM messages WHERE sender_id=? OR recipient_id=?)""", (uid, uid, uid)).fetchone()[0]
+            if not used:
+                c.execute("DELETE FROM chat_sessions WHERE user_id=?", (uid,))
+                c.execute("DELETE FROM preference_summaries WHERE client_id IN (SELECT client_id FROM client_profiles WHERE user_id=?)", (uid,))
+                c.execute("DELETE FROM client_profiles WHERE user_id=?", (uid,))
+                c.execute("DELETE FROM users WHERE user_id=?", (uid,))
+        st = c.execute("SELECT user_id, full_name FROM users WHERE email='farah@mosn.local'").fetchone()
+        if st and not c.execute("SELECT 1 FROM users WHERE email=?", (STAFF_EMAIL,)).fetchone():
+            old_names[st["full_name"]] = STAFF_NAME
+            c.execute("UPDATE users SET full_name=?, email=? WHERE user_id=?", (STAFF_NAME, STAFF_EMAIL, st["user_id"]))
+        # names written inside earlier messages and AI summaries ("Hi Aisyah …") follow the new names too
+        for old, new in old_names.items():
+            for o, n in ((old, new), (old.split()[0], new.split()[0])):
+                c.execute("UPDATE messages SET body=REPLACE(body,?,?), subject=REPLACE(subject,?,?)", (o, n, o, n))
+                c.execute("UPDATE preference_summaries SET summary_text=REPLACE(summary_text,?,?)", (o, n))
+    db.set_setting("names_v2_done", "1")
+
+
+def rename_demo_client_v3():
+    """v1.11: the login-page demo client is Aisya Daamia (was Jade Hassan Khan in v1.10)."""
+    with db.tx() as c:
+        u = c.execute("SELECT user_id FROM users WHERE email='jade@example.com'").fetchone()
+        if u and not c.execute("SELECT 1 FROM users WHERE email='aisya@example.com'").fetchone():
+            c.execute("UPDATE users SET full_name='Aisya Daamia', email='aisya@example.com' WHERE user_id=?", (u["user_id"],))
+            for o, n in (("Jade Hassan Khan", "Aisya Daamia"), ("Jade", "Aisya")):
+                c.execute("UPDATE messages SET body=REPLACE(body,?,?), subject=REPLACE(subject,?,?)", (o, n, o, n))
+                c.execute("UPDATE preference_summaries SET summary_text=REPLACE(summary_text,?,?)", (o, n))
+    db.set_setting("names_v3_done", "1")
+
+
+def remove_client(email: str):
+    """Deletes a demo client and everything linked to them (bookings, deposits, quotes, notes, messages, chat)."""
+    with db.tx() as c:
+        u = c.execute("SELECT user_id FROM users WHERE email=? AND role='CLIENT'", (email,)).fetchone()
+        if not u:
+            return
+        uid = u["user_id"]
+        appts = [r[0] for r in c.execute("SELECT appointment_id FROM appointments WHERE client_user_id=?", (uid,))]
+        files = [r[0] for r in c.execute(f"SELECT receipt_path FROM deposits WHERE appointment_id IN ({','.join('?' * len(appts)) or 'NULL'})", appts) if r[0]]
+        files += [r[0] for r in c.execute(f"SELECT photo_path FROM visit_notes WHERE appointment_id IN ({','.join('?' * len(appts)) or 'NULL'})", appts) if r[0]]
+        c.execute("DELETE FROM messages WHERE sender_id=? OR recipient_id=?", (uid, uid))
+        for a in appts:
+            c.execute("DELETE FROM messages WHERE appointment_id=?", (a,))
+            for t in ("appointment_services", "deposits", "quotes", "visit_notes"):
+                c.execute(f"DELETE FROM {t} WHERE appointment_id=?", (a,))
+            c.execute("DELETE FROM appointments WHERE appointment_id=?", (a,))
+        c.execute("DELETE FROM preference_summaries WHERE client_id IN (SELECT client_id FROM client_profiles WHERE user_id=?)", (uid,))
+        c.execute("DELETE FROM client_profiles WHERE user_id=?", (uid,))
+        c.execute("DELETE FROM chat_sessions WHERE user_id=?", (uid,))
+        c.execute("UPDATE audit_logs SET user_id=NULL WHERE user_id=?", (uid,))
+        c.execute("DELETE FROM users WHERE user_id=?", (uid,))
+    for f in files:
+        try:
+            storage.delete(f)
+        except Exception:   # noqa: BLE001 – a missing file is fine
+            pass
+
+
+def remove_nur_aisya_v4():
+    """v1.12: Nur A'isya Damia Binti Faizal is removed (Aisya Daamia is the demo client)."""
+    remove_client("nuraisya@example.com")
+    db.set_setting("names_v4_done", "1")
 
 
 ACTIVITY_TABLES = ["messages", "deposits", "quotes", "visit_notes", "preference_summaries", "appointment_services", "appointments",

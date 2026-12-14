@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { ChatThread } from "./chat.jsx";
 import { api, go, useApi, fmtDate, fmtTime, fmtDateTime, rm, isoDate, setSession, parseLocal, since } from "./lib.js";
-import { Btn, Pill, Card, AIBox, Field, Spinner, Empty, ErrorMsg, Modal, Tabs, DesignImg, toast, useUnread, AuthImg } from "./ui.jsx";
+import { Btn, Pill, Card, AIBox, Field, Spinner, Empty, ErrorMsg, Modal, Tabs, DesignImg, toast, useUnread, AuthImg, ThemeToggle, LLMBadge } from "./ui.jsx";
 
 export function Shell({ user, nav, active, children, badge = {} }) {
   const [open, setOpen] = useState(false);
@@ -10,16 +10,18 @@ export function Shell({ user, nav, active, children, badge = {} }) {
   const logout = async () => { try { await api("/auth/logout", { method: "POST" }); } catch { /* ignore */ } setSession(null, null); go("/login"); };
   return <div className="desk">
     <aside className={`side ${open ? "open" : ""}`}>
-      <div className="logo"><img src="/assets/icon.svg" alt="" width="28" height="28" /><div>MOSN Salon<div className="muted small">{portal}</div></div></div>
+      <div className="logo"><img src="/assets/icon.svg" alt="" width="32" height="32" /><div>MOSN Salon<div className="muted small">{portal}</div></div></div>
+      <div className="side-badge"><LLMBadge /></div>
       <nav>{nav.map(([href, label]) => <a key={href} href={"#" + href} onClick={() => setOpen(false)} className={`nav ${active === href ? "on" : ""}`}>
         {label}{badge[href] ? <span className="nb">{badge[href]}</span> : null}</a>)}</nav>
       <div className="side-foot"><div className="small"><b>{user.full_name}</b><div className="muted">{user.email}</div></div>
-        <Btn small onClick={logout}>Log out</Btn></div>
+        <div className="row gap"><Btn small onClick={logout}>Log out</Btn><ThemeToggle /></div></div>
     </aside>
     <div className="desk-main">
       <div className="topbar"><button className="burger" onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
         {user.role !== "ADMIN" && <form className="gsearch" onSubmit={e => { e.preventDefault(); const q = e.target.q.value.trim(); if (q) go(`/search?q=${encodeURIComponent(q)}`); }}>
-          <input name="q" placeholder="🔍 Search clients, bookings, designs, notes…" aria-label="Search" /></form>}</div>
+          <input name="q" placeholder="🔍 Search clients, bookings, designs, notes…" aria-label="Search" /></form>}
+        <span className="topbar-theme"><ThemeToggle compact /></span></div>
       <div className="content">{children}</div>
     </div>
   </div>;

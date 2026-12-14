@@ -567,11 +567,24 @@ function AISettings({ canEdit }) {
         setSaving(true); try { const r = await api("/settings/allow-cloud", { method: "PUT", body: { allow: e.target.checked } }); toast(r.message, "ok"); m.reload(); }
         catch (err) { toast(err.message, "bad"); } finally { setSaving(false); } }} />
         <span><b>Allow cloud models</b> <span className="muted small">– prototype demo only. Much faster, but data leaves the laptop. Needs <span className="mono">ollama signin</span> once.</span></span></label>}
+      <QuickTest last={d.last} ready={d.current_installed && d.running} />
       <div className="list-row"><span>Smart search model <span className="mono">{d.embed.name}</span></span>
         {d.embed.installed ? <Pill s="ACTIVE" label="Installed" /> : canEdit ? <Btn small onClick={() => install(d.embed.name)} disabled={!d.running}>Install ({d.embed.size})</Btn> : <Pill s="PENDING" label="Not installed" />}</div>
       {canEdit && <Advanced a={d.advanced} />}
     </Card>
     {canEdit && <Installer d={d} install={install} />}
+  </div>;
+}
+
+function QuickTest({ last, ready }) {
+  const [r, setR] = useState(null); const [busy, setBusy] = useState(false);
+  const recentProblem = last?.error && (!last.ok_at || last.at > last.ok_at);
+  return <div className="qt">
+    <div className="row gap"><Btn small busy={busy} disabled={!ready} onClick={async () => { setBusy(true); setR(null); try { setR(await api("/settings/quick-test", { method: "POST" })); } finally { setBusy(false); } }}>Test the AI now</Btn>
+      {r && (r.ok ? <span className="ok-text small">✓ Working · replied in {(r.ms / 1000).toFixed(1)} s</span> : <span className="bad-text small">✗ Not working</span>)}</div>
+    {r?.ok && <div className="qt-reply small">“{r.reply}”</div>}
+    {r && !r.ok && <div className="err small">{r.error}</div>}
+    {!r && recentProblem && <div className="warnbox small">Last AI problem ({since(last.at)}): {last.error}</div>}
   </div>;
 }
 
