@@ -131,8 +131,8 @@ def main():
         print(f"  AI mode        : Ollama is running but model '{llm.settings()['chat_model']}' is missing -> run: ollama pull {llm.settings()['chat_model']}")
     else:
         print("  AI mode        : Ollama not found -> rule-based fallback (install Ollama for full AI)")
-    print(f"  Demo logins    : owner@mosn.local / Owner@1234   farah@mosn.local / Staff@1234\n"
-          f"                   aisyah@example.com / Client@1234   admin@mosn.local / Admin@1234")
+    print(f"  Demo logins    : owner@mosn.local / Owner@1234   jawad@mosn.local / Staff@1234\n"
+          f"                   aisya@example.com / Client@1234   admin@mosn.local / Admin@1234")
     print(f"  Stop           : press Ctrl+C\n{line}\n")
     os.chdir(ROOT / "backend")
     uvicorn.run("app.main:app", host=args.host, port=port, log_level="warning", **ssl)

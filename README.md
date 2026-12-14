@@ -43,8 +43,8 @@ To stop the app, press **Ctrl + C** in that window or close the window.
 | Role | Email | Password |
 |---|---|---|
 | Owner | owner@mosn.local | Owner@1234 |
-| Staff (technician) | farah@mosn.local | Staff@1234 |
-| Client | aisyah@example.com (also meiling@, nurul@, priya@, siti@, grace@, jiahui@, farhana@, chloe@ … @example.com) | Client@1234 |
+| Staff (technician) – Jawad Hassan Khan | jawad@mosn.local | Staff@1234 |
+| Client – Aisya Daamia | aisya@example.com (also mashaal@, chiaying@, fatima@, lujain@, chloe@ … @example.com) | Client@1234 |
 | System admin | admin@mosn.local | Admin@1234 |
 
 The app starts **clean**: the demo accounts, 6 services, 12 designs and opening hours are ready, but there are no past bookings, messages or logs. Everything the marker sees during the demo is created live, step by step. To clear the slate again before another demo run, use `--clean` (below).
@@ -81,7 +81,7 @@ The phone does **not** need Ollama or anything installed. It only opens a web pa
 3. Type that address into **Chrome (Android)** or **Safari (iPhone)**.
    * The first time, the certificate warning appears. On Android: **Advanced → Proceed**. On iPhone: **Show Details → visit this website → Visit Website**.
    * If you started with `--http`, use `http://…:8000`. There is no warning in that case.
-4. Log in as a client (e.g. `aisyah@example.com` / `Client@1234`) and try **Chat → "Gel French tip with chrome this Saturday afternoon"**.
+4. Log in as a client (e.g. `aisya@example.com` / `Client@1234`) and try **Chat → "Gel French tip with chrome this Saturday afternoon"**.
 5. *Optional:* use **Add to Home Screen** (Safari share menu / Chrome ⋮ menu). The app then opens full-screen like an installed app.
 
 **If the phone can't connect:**
@@ -97,7 +97,7 @@ The phone does **not** need Ollama or anything installed. It only opens a web pa
 2. **Laptop, owner:** Dashboard → *Deposit from …* → review the receipt → **Approve**. The client's booking turns *Confirmed* and the client gets a message.
 3. **Owner → ✨ AI assistant:** ask *"Which clients haven't visited in 6 weeks?"* → **Draft reminders for these clients** → Messages → *Reminder drafts* → edit one → **Approve & send**.
 4. Ask the assistant *"delete all clients"*. It refuses, because it is read-only (guardrail).
-5. **Staff (log in as farah@mosn.local, on a tablet or phone):** My schedule → see the allergy warning and the AI preference summary → **Add note** after the visit.
+5. **Staff (log in as jawad@mosn.local, on a tablet or phone):** My schedule → see the allergy warning and the AI preference summary → **Add note** after the visit.
 6. **Owner → Reports:** Monthly revenue → **CSV** or **Print / PDF**. **Settings → Run 20-message booking test** (target ≥ 90 %).
 
 ---

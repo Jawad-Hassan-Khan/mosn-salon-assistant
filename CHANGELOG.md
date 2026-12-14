@@ -2,6 +2,38 @@
 
 All changes to the prototype are recorded here, newest first.
 
+## 2026-12-13 – v1.12 Nur A'isya removed
+- Nur A'isya Damia Binti Faizal is removed from the demo clients (Aisya Daamia is the demo client). Existing data:
+  her account and everything linked to it (bookings, deposits, messages, chat) is removed on the next start.
+- Demo clients are now: Aisya Daamia, Mashaal Shaker, Lee Chia Ying, Fatima Ezzahrae Arika,
+  Lujain Yousaf Zeinablabideen and Chloe Thong.
+
+## 2026-12-13 – v1.11 Demo client renamed to Aisya Daamia
+- The login-page demo client (was Jade Hassan Khan) is now Aisya Daamia: aisya@example.com / Client@1234.
+- Existing data is renamed automatically on the next start, including names inside earlier messages.
+
+## 2026-12-13 – v1.10 Group D names, new look, dark mode
+- Demo clients are now the group members: Jade Hassan Khan, Mashaal Shaker, Nur A'isya Damia Binti Faizal,
+  Lee Chia Ying, Fatima Ezzahrae Arika, Lujain Yousaf Zeinablabideen and Chloe Thong. The demo staff member is
+  Jawad Hassan Khan (jawad@mosn.local). Logins: e.g. jade@example.com / Client@1234.
+- Existing data is renamed automatically once (names in earlier messages and AI summaries follow too);
+  the two extra old demo clients are removed if they have no bookings or messages.
+- New monochrome design in #171716, #e4e2dd, #a7a49e and black; new icon.
+- Login / sign-up: left panel titled "Marsha-On-Some-Nails" with an original nail-swatch fan illustration and a
+  "Private Local LLM" badge at the top left (also shown under the logo in every portal).
+- Light / dark mode switch in every portal (sidebar, phone header, login page). The first visit follows the
+  device setting; the choice is remembered per browser.
+
+## 2026-12-11 – v1.9 AI replies work with "thinking" / cloud models
+- Fix: with deepseek-v4.1-flash:cloud (a "thinking" model) every reply fell back to basic mode, because the model
+  spent its whole reply budget on hidden reasoning and returned an empty answer. The app now asks models to answer
+  directly (no hidden reasoning), retries without that switch for models that don't support it, and gives a thinking
+  model more room once if it still comes back empty.
+- AI errors are no longer silent: System Admin → AI model has a "Test the AI now" button that shows the model's
+  reply and speed, or the exact error (e.g. "401 unauthorized – run ollama signin"), plus the last AI problem seen.
+- The price guardrail now accepts totals of two real prices (e.g. gel manicure + removal).
+- Basic mode answers "recommend me something" with popular designs instead of the services list.
+
 ## 2026-12-10 – v1.8 WhatsApp-style messaging
 - Client Inbox, staff Messages and the owner's Messages are now conversations instead of email-style lists:
   bubbles left/right, day separators ("Today", "Yesterday"), times, ✓ sent / ✓✓ read ticks, Enter to send.
